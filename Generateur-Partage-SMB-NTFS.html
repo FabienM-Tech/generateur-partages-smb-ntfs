@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur — Partage SMB/NTFS (GDL)</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--muted:#647084;--line:#e2e8f0;--accent:#5b3fa0;--accent-soft:#efeafb;--code:#1e1636;--codetxt:#e4dcf5;--warn:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,#3a2a63,#5b3fa0);color:#fff;padding:26px 24px}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px}
+header h1{margin:0;font-size:1.45rem}
+header p{margin:6px 0 0;color:#d8ccf2;font-size:.9rem}
+.back{display:inline-block;margin:14px 0 0;color:#d8ccf2;text-decoration:none;font-size:.85rem}
+.back:hover{color:#fff}
+main{padding:22px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:16px 0;padding:20px 22px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card h2{margin:0 0 4px;font-size:1.12rem;color:var(--accent)}
+.card .sub{margin:0 0 16px;color:var(--muted);font-size:.86rem}
+label.f{display:block;margin:0 0 12px}
+label.f span{display:block;font-size:.76rem;color:var(--muted);margin-bottom:3px;font-weight:600}
+input,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:.88rem;font-family:inherit;background:#fff}
+textarea{font-family:"SF Mono",Consolas,Monaco,monospace;font-size:.82rem;min-height:96px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opts{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.opts label{display:flex;align-items:flex-start;gap:8px;font-size:.85rem;cursor:pointer}
+.opts input{width:auto;margin-top:3px}
+.opts small{color:var(--muted)}
+.sep{border:none;border-top:1px solid var(--line);margin:16px 0 4px}
+.mono{font-family:"SF Mono",Consolas,Monaco,monospace}
+.actions{display:flex;gap:10px;margin:16px 0 0;flex-wrap:wrap}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:.9rem;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--muted);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.out{position:relative;display:block;background:var(--code);color:var(--codetxt);padding:38px 16px 15px;border-radius:9px;font-family:"SF Mono",Consolas,Monaco,monospace;font-size:.78rem;line-height:1.55;margin:16px 0 0;overflow-x:auto;white-space:pre;min-height:64px}
+.out::before{content:"powershell — collable ou téléchargeable en .ps1";position:absolute;top:0;left:0;right:0;height:28px;line-height:28px;text-align:center;font-size:.7rem;letter-spacing:.4px;color:rgba(255,255,255,.5);background:rgba(0,0,0,.3);border-radius:9px 9px 0 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.out::after{content:"";position:absolute;top:10px;left:13px;width:9px;height:9px;border-radius:50%;background:#ff5f56;box-shadow:16px 0 #ffbd2e,32px 0 #27c93f}
+.out .c{color:rgba(255,255,255,.42)}
+.out .hint{color:rgba(255,255,255,.5)}
+.tip{background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:6px;font-size:.84rem;margin:14px 0 0}
+.tip b{color:var(--accent)}
+.legend{font-size:.78rem;color:var(--muted);margin:2px 0 0}
+.legend code{background:#f0ecfa;color:var(--accent);padding:1px 5px;border-radius:4px;font-size:.92em}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>🗂️ Générateur — Partage SMB/NTFS (GDL)</h1>
+<p>Outil dédié au partage. Tu pointes un ou plusieurs GDL <b>déjà créés</b> et tu choisis le niveau de droit de chacun. Le script se génère en direct : copie-le dans PowerShell ou télécharge le .ps1.</p>
+<a class="back" href="../index.html">← Retour à l'index</a>
+</div></header>
+<main class="wrap">
+
+<div class="card">
+<h2>Le partage</h2>
+<p class="sub">Chemin vide → <span class="mono">C:\Partages\&lt;nom du partage&gt;</span>. Préfixe NetBIOS vide → le script utilise <span class="mono">$env:USERDOMAIN</span>.</p>
+<div class="row">
+<label class="f"><span>Nom du partage</span><input id="share" placeholder="ex : Finance" oninput="render()"></label>
+<label class="f"><span>Domaine NetBIOS (préfixe des GDL)</span><input id="nb" placeholder="ex : W4AD (vide = auto)" oninput="render()"></label>
+</div>
+<label class="f"><span>Chemin du dossier sur le serveur (optionnel)</span><input id="path" placeholder="C:\Partages\<nom>" oninput="render()"></label>
+<label class="f"><span>Description du partage (optionnel)</span><input id="desc" placeholder="ex : Espace du service Finance" oninput="render()"></label>
+</div>
+
+<div class="card">
+<h2>Les GDL et leurs droits</h2>
+<p class="sub">Une ligne par groupe. Format : <span class="mono">NomDuGDL;niveau</span>. Niveau omis → Modification.</p>
+<label class="f"><span>Groupes de domaine local (déjà existants)</span>
+<textarea id="gdl" placeholder="DL_Finance_RW;modification&#10;DL_Finance_R;lecture&#10;DL_Finance_Admins;total" oninput="render()"></textarea></label>
+<p class="legend">Niveaux acceptés : <code>lecture</code> (r / read) · <code>modification</code> (rw / change / modify) · <code>total</code> (full / contrôle total). SMB & NTFS sont alignés automatiquement.</p>
+</div>
+
+<div class="card">
+<h2>Ce que le script doit faire</h2>
+<div class="opts">
+<label><input type="checkbox" id="folder" checked onchange="render()"> <span>Créer le <b>dossier</b> s'il n'existe pas</span></label>
+<label><input type="checkbox" id="smb" checked onchange="render()"> <span>Créer / mettre à jour le <b>partage SMB</b> <small>(sinon : NTFS seul)</small></span></label>
+<label><input type="checkbox" id="noeveryone" checked onchange="render()"> <span>Retirer <b>Tout le monde (Everyone)</b> du partage SMB</span></label>
+<label><input type="checkbox" id="smbwide" onchange="render()"> <span>Modèle <b>SMB large + NTFS fin</b> : SMB = Contrôle total aux <i>Utilisateurs authentifiés</i>, droits réels portés par le NTFS <small>(sinon : SMB granulaire par GDL)</small></span></label>
+<label><input type="checkbox" id="inherit" onchange="render()"> <span>Couper l'<b>héritage NTFS</b> et repartir propre <small>(SYSTEM + Administrateurs en Contrôle total, puis les GDL)</small></span></label>
+</div>
+
+<div class="actions">
+<button class="btn" onclick="download()">⬇ Télécharger le .ps1</button>
+<button class="btn ghost" onclick="copyCmd()">Copier</button>
+</div>
+</div>
+
+<pre class="out" id="out"></pre>
+<div class="tip" id="tip"></div>
+</main>
+<footer>Générateur partage SMB/NTFS · Révision Bloc 1</footer>
+
+<script type="text/plain" id="tpl"># ===== Parametres du partage =====
+$NomPartage = "{{SHARE}}"
+$CheminPart = "{{PATH}}"
+$Description = "{{DESC}}"
+$NetBIOS    = {{NETBIOS}}
+
+# GDL deja crees + niveau de droit souhaite
+$Acces = @(
+{{ACCES}}
+)
+
+# Correspondance niveau -> droit SMB / NTFS
+$MapSmb  = @{ "Lecture" = "Read"; "Modification" = "Change"; "Total" = "Full" }
+$MapNtfs = @{ "Lecture" = "ReadAndExecute"; "Modification" = "Modify"; "Total" = "FullControl" }
+
+{{FOLDER}}# Dossier
+if (-not (Test-Path $CheminPart)) { New-Item -Path $CheminPart -ItemType Directory -Force | Out-Null; Write-Host "[+] Dossier cree : $CheminPart" -ForegroundColor Green }
+{{/FOLDER}}{{SMB}}# ===== Partage SMB =====
+if (-not (Get-SmbShare -Name $NomPartage -ErrorAction SilentlyContinue)) {
+    New-SmbShare -Name $NomPartage -Path $CheminPart -Description $Description -ErrorAction Stop | Out-Null
+    Write-Host "[+] Partage $NomPartage cree." -ForegroundColor Green
+} else { Write-Host "[=] Partage $NomPartage existant, acces mis a jour." -ForegroundColor Yellow }
+{{NOEVERYONE}}Revoke-SmbShareAccess -Name $NomPartage -AccountName "Everyone" -Force -ErrorAction SilentlyContinue | Out-Null
+{{/NOEVERYONE}}{{SMBWIDE}}# Modele "SMB large" : les droits effectifs seront filtres par le NTFS
+Grant-SmbShareAccess -Name $NomPartage -AccountName "Authenticated Users" -AccessRight Full -Force | Out-Null
+{{/SMBWIDE}}{{SMBGRAN}}foreach ($a in $Acces) {
+    Grant-SmbShareAccess -Name $NomPartage -AccountName "$NetBIOS\$($a.Groupe)" -AccessRight $MapSmb[$a.Niveau] -Force | Out-Null
+    Write-Host "[+] SMB $($MapSmb[$a.Niveau]) -> $($a.Groupe)" -ForegroundColor Green
+}
+{{/SMBGRAN}}{{/SMB}}# ===== Droits NTFS =====
+$acl = Get-Acl $CheminPart
+{{INHERIT}}$acl.SetAccessRuleProtection($true, $false)   # coupe l'heritage, ne recopie pas les regles heritees
+$sidSystem = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")
+$sidAdmins = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")
+foreach ($sid in @($sidSystem,$sidAdmins)) {
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sid,"FullControl","ContainerInherit,ObjectInherit","None","Allow")))
+}
+{{/INHERIT}}foreach ($a in $Acces) {
+    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule("$NetBIOS\$($a.Groupe)",$MapNtfs[$a.Niveau],"ContainerInherit,ObjectInherit","None","Allow")
+    $acl.AddAccessRule($rule)
+    Write-Host "[+] NTFS $($MapNtfs[$a.Niveau]) -> $($a.Groupe)" -ForegroundColor Green
+}
+Set-Acl -Path $CheminPart -AclObject $acl
+Write-Host "[OK] Partage '$NomPartage' configure." -ForegroundColor Cyan</script>
+
+<script>
+const G=id=>document.getElementById(id);
+const V=id=>G(id).value;
+const opt=id=>G(id).checked;
+const rep=(t,k,v)=>t.replace(new RegExp('\\{\\{'+k+'\\}\\}','g'),()=>v);
+function section(t,name,on){
+ const re=new RegExp('\\{\\{'+name+'\\}\\}([\\s\\S]*?)\\{\\{\\/'+name+'\\}\\}','g');
+ return t.replace(re,on?'$1':'');
+}
+function niveau(raw){
+ const s=(raw||'').toLowerCase().trim();
+ if(/^(l|r|lec|lecture|read|ro|seul)/.test(s)) return 'Lecture';
+ if(/^(t|f|full|tot|total|control|contrôle|contro|ct)/.test(s)) return 'Total';
+ return 'Modification';
+}
+function gdlLines(){
+ return V('gdl').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+   const p=l.split(';').map(x=>x.trim());
+   return { grp:p[0]||'', niv:niveau(p[1]) };
+ }).filter(x=>x.grp);
+}
+function accesBlock(){
+ return gdlLines().map(x=>'    @{ Groupe = "'+x.grp+'"; Niveau = "'+x.niv+'" }').join('\n');
+}
+function script(){
+ const share=V('share').trim();
+ const list=gdlLines();
+ if(!share||!list.length) return null;
+ const path=V('path').trim()||('C:\\Partages\\'+share);
+ const nb=V('nb').trim();
+ let t=G('tpl').textContent;
+ t=section(t,'FOLDER',opt('folder'));
+ t=section(t,'SMB',opt('smb'));
+ t=section(t,'NOEVERYONE',opt('smb')&&opt('noeveryone'));
+ t=section(t,'SMBWIDE',opt('smb')&&opt('smbwide'));
+ t=section(t,'SMBGRAN',opt('smb')&&!opt('smbwide'));
+ t=section(t,'INHERIT',opt('inherit'));
+ t=rep(t,'SHARE',share);
+ t=rep(t,'PATH',path);
+ t=rep(t,'DESC',V('desc').trim());
+ t=rep(t,'NETBIOS',nb?('"'+nb+'"'):'$env:USERDOMAIN');
+ t=rep(t,'ACCES',accesBlock());
+ return t.replace(/[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim()+'\n';
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function render(){
+ const s=script();
+ if(!s){
+  G('out').innerHTML='<span class="hint"># Renseigne le <b>nom du partage</b> et au moins un <b>GDL</b> pour générer le script.</span>';
+  G('tip').innerHTML='Astuce : ces groupes doivent déjà exister (créés avec ton générateur AD). Cet outil ne fait que poser les droits SMB + NTFS dessus.';
+  return;
+ }
+ G('out').innerHTML=esc(s);
+ const list=gdlLines();
+ const resume=list.map(x=>esc(x.grp)+' → <b>'+x.niv+'</b>').join(' · ');
+ G('tip').innerHTML='<b>'+list.length+' GDL</b> : '+resume+'. '+
+  'Colle le bloc entier dans une console <b>administrateur</b> sur le serveur de fichiers. Script ré-exécutable (les droits sont mis à jour, pas dupliqués).';
+}
+function download(){
+ const s=script();if(!s){alert('Renseigne le nom du partage et au moins un GDL.');return;}
+ const blob=new Blob([s],{type:'text/plain;charset=utf-8'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='New-PartageSMB-'+(V('share').trim()||'Partage')+'.ps1';
+ document.body.appendChild(a);a.click();a.remove();
+}
+function copyCmd(){const s=script();if(s&&navigator.clipboard)navigator.clipboard.writeText(s);}
+render();
+</script>
+</body>
+</html>
